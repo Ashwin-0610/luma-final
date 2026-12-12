@@ -21,7 +21,7 @@ const GROUPS = [
   { label: "Study", items: [
     { href: "/dashboard", label: "Dashboard", icon: "home", main: true }, { href: "/study", label: "Study", icon: "timer", main: true } ] },
   { label: "Prepare", items: [
-    { href: "/planner", label: "Planner", icon: "calendar" }, { href: "/exams", label: "Exams", icon: "flag" },
+    { href: "/planner", label: "Planner", icon: "calendar" }, { href: "/targets", label: "Targets", icon: "test" }, { href: "/exams", label: "Exams", icon: "flag" },
     { href: "/flashcards", label: "Flashcards", icon: "cards" }, { href: "/notes", label: "Notes", icon: "note" }, { href: "/tests", label: "Tests", icon: "test" } ] },
   { label: "Progress", items: [
     { href: "/timeline", label: "Timeline", icon: "list" }, { href: "/stats", label: "Statistics", icon: "chart" }, { href: "/recap", label: "Weekly recap", icon: "recap" } ] },

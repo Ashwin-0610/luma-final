@@ -71,6 +71,16 @@ Sidebar → *Mini window*: timer controls, today's total and **voice controls** 
 - **Notifications** (`/notifications`, bell badge, realtime toasts): room achievements, badges, shared exams/milestones, reactions, weekly recap, exam reminders (7 days, 24 hours, 3 hours). Reminders are generated when the app is open — there is no push while it is closed.
 - **Planner link:** exams are matched to planner subjects by name and count toward the Planner’s on-track check. They do not change the order of the schedule.
 
+## Added in this version: Targets, Master topics, day overrides, study mix
+
+Apply `supabase/migrations/0014_study_tools.sql` (and `0013_library.sql` first if it is not applied yet). `supabase/setup.sql` already contains both.
+
+- **Targets** (free for everyone, `/targets`): per exam, log marks from any test (school test, mock, past paper, quiz, homework), sort them by topic, pick a target grade, and see a forecast grade with a likely range, what to work on first, and the trend. Exam cards show the forecast and link here. Method: Wilson lower bound, 45-day recency half-life, shrinkage toward the overall average. Tests and the PYQ maker stay premium.
+- **Master topics** (Flashcards, Review tab): goes through your new cards one topic at a time and repeats a topic until a whole round is clean. The pass mark is an internal constant (`lib/mastery.ts`) and is never shown. Cards you have already reviewed are skipped. Flashcards can also be filtered by chapter.
+- **Day overrides**: the Adjust button on each planner day sets different hours, a day off, focus subjects, practice or learn mode, extra busy times and a note, for one date only.
+- **Study mix** (Planner, Split tab): divide each subject's time between activities (for example 25% flashcards, 50% past papers, 25% mocks) and rotate subjects through the week. `day_overrides` and `study_mix` are extra keys in the plan JSON; StudyCard's own planner ignores them.
+- The old planner "Targets" tab is now called "Weak spots".
+
 ## Deploy (about 15 minutes)
 
 ### 1. Supabase (you must do this)

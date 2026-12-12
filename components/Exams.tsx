@@ -1,8 +1,10 @@
 "use client";
+import Link from "next/link";
 import { useState } from "react";
 import { Avatar, Badge, Bar, Button, Card, ErrorNote, Field, Modal, cn } from "@/components/ui";
 import { BadgeMark } from "@/components/BadgeMark";
 import { errMsg, rpc, useQuery, useToast } from "@/lib/hooks";
+import { useExamForecast } from "@/lib/targetData";
 import { formatDuration } from "@/lib/time";
 import { normalizePlan } from "@/lib/timeplan";
 import type { ExamView, Group } from "@/lib/types";
@@ -61,7 +63,7 @@ export function ExamCard({ exam: e, onChange, onEdit }: { exam: ExamView; onChan
   const run = async (fn: () => Promise<unknown>, ok?: string) => { setBusy(true); try { await fn(); if (ok) toast(ok); onChange(); } catch (err) { toast(errMsg(err), "err"); } finally { setBusy(false); } };
   const when = new Date(e.exam_at).toLocaleString([], { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
   const urgent = e.days_left <= 3 && e.days_left >= 0; const past = e.days_left < 0;
-  const studied = (e.studied_seconds ?? 0) / 3600;
+  const studied = (e.studied_seconds ?? 0) / 3600; const tf = useExamForecast(e.id); const canTarget = e.is_owner || !!e.my?.preparing;
 
   return (
     <Card className={cn(past && "opacity-70")}>
@@ -73,6 +75,10 @@ export function ExamCard({ exam: e, onChange, onEdit }: { exam: ExamView; onChan
           <p className="num text-xl font-semibold leading-tight">{e.days_left > 1 ? e.days_left : countdown(e.days_left)}</p>{e.days_left > 1 && <p className="text-[11px]">days left</p>}</div>
       </div>
       {e.description && <p className="mt-2 text-sm">{e.description}</p>}
+      {canTarget && !e.archived && (
+        <div className="mt-3 flex items-center justify-between gap-3 rounded-md bg-sunk px-3 py-2 text-sm">
+          <span className="min-w-0 truncate">{tf.forecast.hasData ? <>Forecast <b>{tf.forecast.grade ?? `${Math.round(tf.forecast.pct!)}%`}</b> <span className="num text-mute">{Math.round(tf.forecast.pct!)}%</span>{tf.forecast.targetGrade ? <span className="text-mute"> · target {tf.forecast.targetGrade}</span> : null}</> : <span className="text-mute">Log test results to see your forecast</span>}</span>
+          <Link href={`/targets?exam=${e.id}`} className="shrink-0 font-medium text-accent">{tf.forecast.hasData ? "Targets" : "Set up targets"}</Link></div>)}
       <div className="mt-2 flex flex-wrap items-center gap-1.5"><Badge>{VIS[e.visibility]}</Badge>{e.is_owner && e.groups?.map((g) => <Badge key={g.id} tone="accent">{g.name}</Badge>)}{e.archived && <Badge tone="warn">Archived</Badge>}</div>
 
       {e.is_owner && (

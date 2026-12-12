@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { Badge, Button, Card, Empty, ErrorNote, Field, Loading, Modal, Tabs, cn } from "@/components/ui";
+import { DayAdjust, overrideSummary } from "@/components/planner/DayAdjust";
 import { errMsg, rpc, useToast } from "@/lib/hooks";
 import { useTopicStats } from "@/lib/libraryHooks";
 import { useTimePlan } from "@/lib/plan";
@@ -80,12 +81,13 @@ function Row({ tb, nowMin, onStart, onLog }: { tb: TimedBlock; nowMin: number; o
 }
 
 export function PlanTodayCard({ compact = false }: { compact?: boolean }) {
-  const p = usePlanToday(); const [start, setStart] = useState<TimedBlock | null>(null); const [log, setLog] = useState<TimedBlock | null>(null);
+  const p = usePlanToday(); const [adjust, setAdjust] = useState(false); const [start, setStart] = useState<TimedBlock | null>(null); const [log, setLog] = useState<TimedBlock | null>(null);
   if (p.loading) return <Card title="Today's plan"><Loading /></Card>;
   const study = p.timed.filter((x) => x.kind === "study"); const shown = compact ? study.slice(0, 3) : p.timed;
-  const action = <Link href="/planner" className="text-xs font-medium text-accent">{compact ? "Open planner" : "Edit plan"}</Link>;
+  const action = <span className="flex items-center gap-3">{!compact && <button className="text-xs font-medium text-accent" onClick={() => setAdjust(true)}>Adjust today</button>}<Link href="/planner" className="text-xs font-medium text-accent">{compact ? "Open planner" : "Edit plan"}</Link></span>; const changed = overrideSummary(p.plan.day_overrides?.[p.day]);
   return (
     <Card title="Today's plan" action={action}>
+      {changed && !compact && <p className="mb-2 rounded-md bg-accent/10 px-3 py-1.5 text-xs text-accent">Today is changed: {changed}</p>}
       {p.error ? <ErrorNote message={p.error} />
         : !p.hasPlan ? <Empty title="No plan yet" action={<Link href="/planner?tab=setup" className="btn bg-accent text-accent-ink hover:opacity-90">Set up my plan</Link>}>Add your subjects and chapters (or import your StudyCard timeplan.json) and the planner will schedule your days for you.</Empty>
         : study.length === 0 ? <p className="text-sm text-mute">{p.logged > 0 ? `Nothing left to schedule today. You have already studied ${hoursLabel(p.logged)} for your plan.` : "Nothing is planned for the rest of today (no free slot left, or a rest day)."}</p>
@@ -94,6 +96,7 @@ export function PlanTodayCard({ compact = false }: { compact?: boolean }) {
           <ul className="divide-y divide-line">{shown.filter((x) => !compact || x.kind === "study").map((x) => <Row key={x.key} tb={x} nowMin={p.nowMin} onStart={() => setStart(x)} onLog={() => setLog(x)} />)}</ul>
           {compact && study.length > 3 && <p className="mt-2 text-xs text-mute">+{study.length - 3} more in the planner</p>}
         </>}
+      {adjust && <DayAdjust tp={p} date={p.day} onClose={() => setAdjust(false)} />}
       {start && <StartModal tb={start} onClose={() => setStart(null)} />}{log && <LogModal tb={log} onClose={() => setLog(null)} />}
     </Card>
   );

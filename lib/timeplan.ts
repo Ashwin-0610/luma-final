@@ -30,6 +30,28 @@ export type ScoreEntry = {
 };
 export type PqEntry = { id: string; date: string; chapter_id: string; subject_id?: string; syllabus_id?: string; alone?: number; notes?: number; solution?: number; source?: string };
 export type TimeLogEntry = { subject_id: string; subject_name: string; chapter_id: string | null; chapter_name: string; subtopic_id?: string | null; hours: number; type: string; note?: string };
+/** One slice of a study day. The percentages are relative: 25/50/25 and 1/2/1 mean the same thing. */
+export type MixActivity = { id: string; name: string; pct: number; kind: "learn" | "flashcards" | "pyq" | "mock" | "revision" | "custom" };
+/** "Planning split": how each subject's time on a day is divided between activities. Subjects rotate through the week via day_rotation. */
+export type StudyMix = { enabled: boolean; activities: MixActivity[]; by_subject: Record<string, MixActivity[]> };
+export const MIX_KINDS: { kind: MixActivity["kind"]; label: string; name: string }[] = [
+  { kind: "learn", label: "Learn new material", name: "Learn" }, { kind: "flashcards", label: "Flashcards", name: "Flashcards" }, { kind: "pyq", label: "Past papers / PYQs", name: "PYQs" },
+  { kind: "mock", label: "Mock tests", name: "Mocks" }, { kind: "revision", label: "Revision", name: "Revision" }, { kind: "custom", label: "Something else", name: "Other" },
+];
+export const MIX_PRESETS: { id: string; label: string; activities: Omit<MixActivity, "id">[] }[] = [
+  { id: "revise", label: "Revision mix: 25% flashcards, 50% PYQs, 25% mocks", activities: [{ name: "Flashcards", pct: 25, kind: "flashcards" }, { name: "PYQs", pct: 50, kind: "pyq" }, { name: "Mocks", pct: 25, kind: "mock" }] },
+  { id: "learn", label: "Learn first: 60% learn, 15% flashcards, 25% PYQs", activities: [{ name: "Learn", pct: 60, kind: "learn" }, { name: "Flashcards", pct: 15, kind: "flashcards" }, { name: "PYQs", pct: 25, kind: "pyq" }] },
+  { id: "practice", label: "Practice heavy: 60% PYQs, 40% mocks", activities: [{ name: "PYQs", pct: 60, kind: "pyq" }, { name: "Mocks", pct: 40, kind: "mock" }] },
+];
+/** A one-off change to a single date. Everything is optional; an empty override does nothing. */
+export type DayOverride = {
+  off?: boolean;                       // a rest day: nothing is scheduled
+  hours?: number;                      // study hours for just this day (replaces the weekday hours, rules and extra time blocks)
+  mode?: "learn" | "practice";         // force new-material days (even on a Sunday/holiday) or practice-and-revision days
+  subjects?: string[];                 // focus: only these subject ids are scheduled that day
+  busy?: { name: string; start: string; end: string }[]; // one-off commitments ("Dentist 16:00–17:00") that block time that day only
+  note?: string;
+};
 export type Plan = {
   version: number; daily_hours: Record<string, number>;
   hours_rules: { start: string; end: string; hours: number }[]; syl_rules: { start: string; end: string; syl_id: string; frac: number }[]; sub_rules: { start: string; end: string; sub_id: string; frac: number }[];
@@ -38,12 +60,15 @@ export type Plan = {
   day_rotation: Record<string, Record<string, string | null>>; time_log: Record<string, { journal: string; entries: TimeLogEntry[] }>;
   score_log: ScoreEntry[]; pq_log: PqEntry[]; pq_cfg?: Record<string, unknown>;
   day_config: { sleep_start: string; sleep_end: string; fixed_periods: FixedPeriod[] };
+  day_overrides: Record<string, DayOverride>;
+  study_mix: StudyMix;
   [k: string]: unknown;
 };
 
 export type PlanBlock = {
   type: "learn" | "revision" | "overflow_practice"; syllabus_id: string; syllabus_name: string; subject_id: string; subject_name: string;
   chapter_id: string | null; chapter_name: string; subtopic_id: string | null; hours: number; color?: string;
+  activity?: string;   // set when the block comes from a study mix ("Flashcards", "PYQs", …): it is also the label the time is logged under
 };
 export type TimedBlock = { kind: "study" | "fixed" | "sleep"; name: string; start_min: number; end_min: number; block?: PlanBlock; key: string };
 export type TrackedRow = { day: string; subject_id: string; chapter_id: string | null; subtopic_id: string | null; kind: string; seconds: number };
@@ -68,7 +93,7 @@ export function blankPlan(): Plan {
   return {
     version: 5, daily_hours: { monday: 4, tuesday: 4, wednesday: 4, thursday: 4, friday: 4, saturday: 5, sunday: 5 },
     hours_rules: [], syl_rules: [], sub_rules: [], holidays: [], no_study_days: [], syllabuses: [], time_blocks: [], phases: [], milestones: [],
-    day_rotation: {}, time_log: {}, score_log: [], pq_log: [], day_config: { sleep_start: "23:00", sleep_end: "07:00", fixed_periods: [] },
+    day_rotation: {}, time_log: {}, score_log: [], pq_log: [], day_config: { sleep_start: "23:00", sleep_end: "07:00", fixed_periods: [] }, day_overrides: {}, study_mix: { enabled: false, activities: [], by_subject: {} },
   };
 }
 const arr = <T>(v: unknown): T[] => (Array.isArray(v) ? (v as T[]) : []);
@@ -87,7 +112,45 @@ export function normalizePlan(raw: unknown): Plan {
     ...s, subjects: arr<Subject>(s.subjects).filter((u) => u && typeof u.id === "string").map((u) => ({ ...u, chapters: arr<Chapter>(u.chapters).filter((c) => c && typeof c.id === "string") })),
   }));
   if (r.pq_cfg) p.pq_cfg = rec(r.pq_cfg);
+  p.day_overrides = cleanOverrides(r.day_overrides); p.study_mix = cleanMix(r.study_mix);
   return p;
+}
+
+const HM = /^([01]?\d|2[0-3]):[0-5]\d$/;
+/** Keeps only well-formed overrides (valid date keys, sane values). Anything else is dropped rather than trusted. */
+export function cleanOverrides(raw: unknown): Record<string, DayOverride> {
+  const out: Record<string, DayOverride> = {};
+  for (const [k, v] of Object.entries(rec<unknown>(raw))) {
+    if (!parseDs(k)) continue; const o = rec<unknown>(v); const c: DayOverride = {};
+    if (o.off === true) c.off = true;
+    if (typeof o.hours === "number" && Number.isFinite(o.hours)) c.hours = Math.min(MAX_DAILY, Math.max(0, Math.round(o.hours * 4) / 4));
+    if (o.mode === "learn" || o.mode === "practice") c.mode = o.mode;
+    const subj = arr<unknown>(o.subjects).filter((x): x is string => typeof x === "string").slice(0, 40); if (subj.length) c.subjects = subj;
+    const busy = arr<unknown>(o.busy).map((b) => rec<unknown>(b)).filter((b) => typeof b.start === "string" && typeof b.end === "string" && HM.test(b.start) && HM.test(b.end) && hmToMin(b.end as string) > hmToMin(b.start as string))
+      .slice(0, 8).map((b) => ({ name: (typeof b.name === "string" ? b.name : "Busy").slice(0, 40) || "Busy", start: b.start as string, end: b.end as string })); if (busy.length) c.busy = busy;
+    if (typeof o.note === "string" && o.note.trim()) c.note = o.note.trim().slice(0, 200);
+    if (Object.keys(c).length) out[k] = c;
+  }
+  return out;
+}
+const MIX_KIND = new Set(["learn", "flashcards", "pyq", "mock", "revision", "custom"]);
+function cleanActs(raw: unknown): MixActivity[] {
+  return arr<unknown>(raw).map((a) => rec<unknown>(a)).filter((a) => typeof a.pct === "number" && Number.isFinite(a.pct) && a.pct > 0 && MIX_KIND.has(a.kind as string)).slice(0, 8)
+    .map((a, i) => ({ id: typeof a.id === "string" && a.id ? a.id.slice(0, 40) : `act${i}`, name: (typeof a.name === "string" && a.name.trim() ? a.name.trim() : "Study").slice(0, 30), pct: Math.min(100, Math.round((a.pct as number) * 10) / 10), kind: a.kind as MixActivity["kind"] }));
+}
+export function cleanMix(raw: unknown): StudyMix {
+  const r = rec<unknown>(raw); const by: Record<string, MixActivity[]> = {};
+  for (const [k, v] of Object.entries(rec<unknown>(r.by_subject))) { const a = cleanActs(v); if (a.length) by[k] = a; }
+  return { enabled: r.enabled === true, activities: cleanActs(r.activities), by_subject: by };
+}
+/** The split that applies to a subject (its own if it has one, otherwise the shared one), or null when splits are off. */
+export function mixActivities(plan: Plan, subjectId: string): MixActivity[] | null {
+  const m = plan.study_mix; if (!m?.enabled) return null; const a = m.by_subject?.[subjectId]?.length ? m.by_subject[subjectId] : m.activities; return a?.length ? a : null;
+}
+export const dayOverride = (plan: Plan, d: Date): DayOverride | undefined => plan.day_overrides?.[ds(d)];
+/** Practice/revision day? Sundays and holidays by default; a day override can force either way. */
+export function isPracticeDay(plan: Plan, d: Date): boolean {
+  const m = dayOverride(plan, d)?.mode; if (m) return m === "practice"; return d.getDay() === 0 || plan.holidays.includes(ds(d));
 }
 
 // ───────────── chapter helpers ─────────────
@@ -139,7 +202,8 @@ const ruleVal = <K extends string>(rules: ({ start: string; end: string } & Reco
   let out: unknown; for (const r of rules) if (r.start <= d && d <= r.end) out = r[key]; return out;
 };
 export function hoursForDay(plan: Plan, d: Date): number {
-  const s = ds(d); if (plan.no_study_days.includes(s)) return 0; if (plan.holidays.includes(s)) return HOLIDAY_H;
+  const s = ds(d); const ov = dayOverride(plan, d);
+  if (ov?.off) return 0; if (ov?.hours !== undefined) return Math.min(MAX_DAILY, Math.max(0, ov.hours)); if (plan.no_study_days.includes(s)) return 0; if (plan.holidays.includes(s)) return HOLIDAY_H;
   const rule = ruleVal(plan.hours_rules, "hours", s); const h = rule !== undefined ? Number(rule) : Number(plan.daily_hours[dayName(d)] ?? 0);
   return Math.min(Number.isFinite(h) ? Math.max(0, h) : 0, MAX_DAILY);
 }
@@ -147,7 +211,7 @@ function blockActive(b: TimeBlockCfg, d: Date) {
   if (!(b.weekdays ?? []).includes(dayName(d))) return false; const s = ds(d); return (b.ranges ?? []).some((r) => r.start <= s && s <= r.end);
 }
 export function availHours(plan: Plan, d: Date): number {
-  const s = ds(d); if (plan.no_study_days.includes(s)) return 0; const base = hoursForDay(plan, d); if (plan.holidays.includes(s)) return base;
+  const s = ds(d); const ov = dayOverride(plan, d); if (ov?.off) return 0; if (ov?.hours !== undefined) return hoursForDay(plan, d); if (plan.no_study_days.includes(s)) return 0; const base = hoursForDay(plan, d); if (plan.holidays.includes(s)) return base;
   const extra = plan.time_blocks.filter((b) => b.counts !== false && blockActive(b, d)).reduce((a, b) => a + Number(b.study_hours || 0), 0);
   return Math.min(base + extra, MAX_DAILY);
 }
@@ -177,8 +241,8 @@ function phaseFracs(plan: Plan, d: Date): Record<string, number> | null {
   const tot = Object.values(raw).reduce((a, b) => a + b, 0);
   return tot <= 0 ? Object.fromEntries(Object.keys(raw).map((k) => [k, 0])) : Object.fromEntries(Object.entries(raw).map(([k, v]) => [k, v / tot]));
 }
-function rotationSubjects(plan: Plan, syl: Syllabus, d: Date): Subject[] {
-  const subs = activeSubs(syl); const id = plan.day_rotation[syl.id]?.[dayName(d)]; if (!id) return subs; const m = subs.filter((s) => s.id === id); return m.length ? m : subs;
+function rotationSubjects(plan: Plan, syl: Syllabus, d: Date, focus?: Set<string> | null): Subject[] {
+  const subs = activeSubs(syl); if (focus) return subs.filter((u) => focus.has(u.id)); const id = plan.day_rotation[syl.id]?.[dayName(d)]; if (!id) return subs; const m = subs.filter((s) => s.id === id); return m.length ? m : subs;
 }
 
 // ───────────── schedule ─────────────
@@ -201,11 +265,11 @@ function buildQueues(plan: Plan, weakness?: Record<string, number>): Record<stri
 }
 const qLeft = (q: QItem[] | undefined) => (q ?? []).reduce((a, c) => a + c.hours_left, 0);
 
-function assignHours(syl: Syllabus, sub: Subject, hours: number, queues: Record<string, QItem[]>, out: PlanBlock[]) {
+function assignHours(syl: Syllabus, sub: Subject, hours: number, queues: Record<string, QItem[]>, out: PlanBlock[], strict = false) {
   let left = hours; const tried = new Set<string>();
   while (left >= MIN_LEARN) {
     let src: Subject | undefined = !tried.has(sub.id) && queues[sub.id]?.length ? sub : undefined;
-    if (!src) { let best = -1; for (const s of syl.subjects) { if (tried.has(s.id) || !queues[s.id]?.length) continue; const l = qLeft(queues[s.id]); if (l > best) { best = l; src = s; } } }
+    if (!src && !strict) { let best = -1; for (const s of syl.subjects) { if (tried.has(s.id) || !queues[s.id]?.length) continue; const l = qLeft(queues[s.id]); if (l > best) { best = l; src = s; } } }
     if (!src) break; tried.add(src.id); const queue = queues[src.id];
     while (left >= MIN_LEARN && queue.length) {
       const it = queue[0]; const assign = Math.min(left, it.hours_left); if (assign < MIN_LEARN) break;
@@ -216,6 +280,23 @@ function assignHours(syl: Syllabus, sub: Subject, hours: number, queues: Record<
   if (left >= MIN_LEARN) out.push({ type: "overflow_practice", syllabus_id: syl.id, syllabus_name: syl.name, subject_id: sub.id, subject_name: sub.name, chapter_id: null, chapter_name: "Practice / Revision", subtopic_id: null, hours: r2(left), color: sub.color ?? syl.color });
 }
 
+const MIN_ACT = 10 / 60;
+/** Gives one subject's hours for a day to the plan. Without a split this is the normal behaviour (learn chapters in order, or revise);
+ *  with a split the hours are divided between the activities, and only the "learn" slice consumes chapters. */
+function emitSubject(plan: Plan, syl: Syllabus, u: Subject, hours: number, queues: Record<string, QItem[]>, out: PlanBlock[], mode: "learn" | "rev", strict: boolean) {
+  const acts = mixActivities(plan, u.id); const color = u.color ?? syl.color;
+  const block = (type: PlanBlock["type"], name: string, h: number, activity?: string): PlanBlock => ({ type, syllabus_id: syl.id, syllabus_name: syl.name, subject_id: u.id, subject_name: u.name, chapter_id: null, chapter_name: name, subtopic_id: null, hours: r2(h), color, ...(activity ? { activity } : {}) });
+  if (!acts) { if (mode === "learn") assignHours(syl, u, hours, queues, out, strict); else out.push(block("revision", "Practice · Revision · Tests", hours)); return; }
+  const tot = acts.reduce((a, x) => a + x.pct, 0) || 1; let parts = acts.map((a) => ({ a, h: r2((hours * a.pct) / tot) }));
+  const keep = parts.filter((p) => p.h >= MIN_ACT);   // a slice too short to be worth a block is folded into the biggest one, so no time is lost
+  if (keep.length && keep.length < parts.length) { const lost = parts.filter((p) => p.h < MIN_ACT).reduce((a, p) => a + p.h, 0); const big = keep.reduce((m, p) => (p.h > m.h ? p : m), keep[0]); big.h = r2(big.h + lost); parts = keep; }
+  for (const p of parts) {
+    if (p.h <= 0) continue;
+    if (p.a.kind === "learn" && mode === "learn") assignHours(syl, u, p.h, queues, out, true);
+    else { const nm = p.a.kind === "learn" ? "Revision" : p.a.name; out.push(block(p.a.kind === "flashcards" || p.a.kind === "revision" || p.a.kind === "learn" ? "revision" : "overflow_practice", nm, p.h, nm)); }   // on a practice day the "learn" slice becomes revision
+  }
+}
+
 /** Day-by-day plan: { "YYYY-MM-DD": blocks }. Learning chapters are consumed in order; Sundays/holidays are practice days. */
 export function computeSchedule(plan: Plan, from: Date, days: number, opts: ScheduleOpts = {}): Record<string, PlanBlock[]> {
   const out: Record<string, PlanBlock[]> = {}; if (!plan.syllabuses.length) return out;
@@ -224,27 +305,31 @@ export function computeSchedule(plan: Plan, from: Date, days: number, opts: Sche
     const d = addDays(from, i); const s = ds(d); let avail = availHours(plan, d);
     if (i === 0 && opts.loggedTodayHours) avail = Math.max(0, avail - opts.loggedTodayHours);
     if (avail <= 0) continue;
-    const isRev = d.getDay() === 0 || plan.holidays.includes(s); const blocks: PlanBlock[] = []; const sf = normSylFracs(plan, d); const pf = phaseFracs(plan, d);
+    const ov = dayOverride(plan, d); const focus = ov?.subjects?.length ? new Set(ov.subjects) : null;
+    const isRev = isPracticeDay(plan, d); const blocks: PlanBlock[] = []; const pf = focus ? null : phaseFracs(plan, d);
+    // With a focus, only the syllabuses that contain a focused subject take part, and their shares are re-normalised.
+    const sylList = activeSyls(plan).filter((x) => !focus || activeSubs(x).some((u) => focus.has(u.id))); const sfAll = normSylFracs(plan, d); const sfTot = sylList.reduce((a, x) => a + (sfAll[x.id] ?? 0), 0);
+    const sf: Record<string, number> = focus ? Object.fromEntries(sylList.map((x) => [x.id, sfTot > 0 ? (sfAll[x.id] ?? 0) / sfTot : 1 / sylList.length])) : sfAll;
     if (isRev) {
-      for (const syl of activeSyls(plan)) {
-        const subs = activeSubs(syl); if (!subs.length) continue;
+      for (const syl of sylList) {
+        const subs = activeSubs(syl).filter((u) => !focus || focus.has(u.id)); if (!subs.length) continue;
         const shares: Record<string, number> = pf ? Object.fromEntries(subs.map((u) => [u.id, avail * (pf[u.id] ?? 0)])) : (() => {
           const raw = Object.fromEntries(subs.map((u) => [u.id, subFrac(plan, u.id, syl.id, d)])); const tot = Object.values(raw).reduce((a, b) => a + b, 0) || 1; const sh = avail * (sf[syl.id] ?? 0);
           return Object.fromEntries(subs.map((u) => [u.id, sh * (raw[u.id] / tot)]));
         })();
-        for (const u of subs) { const h = r2(shares[u.id]); if (h >= MIN_REV) blocks.push({ type: "revision", syllabus_id: syl.id, syllabus_name: syl.name, subject_id: u.id, subject_name: u.name, chapter_id: null, chapter_name: "Practice · Revision · Tests", subtopic_id: null, hours: h, color: u.color ?? syl.color }); }
+        for (const u of subs) { const h = r2(shares[u.id]); if (h >= MIN_REV) emitSubject(plan, syl, u, h, queues, blocks, "rev", true); }
       }
     } else if (pf) {
       const today: [Syllabus, Subject][] = []; for (const syl of activeSyls(plan)) for (const u of rotationSubjects(plan, syl, d)) today.push([syl, u]);
       const raw = Object.fromEntries(today.map(([, u]) => [u.id, pf[u.id] ?? 0])); const tot = Object.values(raw).reduce((a, b) => a + b, 0) || 1; let used = 0;
-      for (const [syl, u] of today) { let h = r2(avail * (raw[u.id] / tot)); h = Math.min(h, avail - used); if (h < MIN_LEARN) continue; assignHours(syl, u, h, queues, blocks); used += h; }
+      for (const [syl, u] of today) { let h = r2(avail * (raw[u.id] / tot)); h = Math.min(h, avail - used); if (h < MIN_LEARN) continue; emitSubject(plan, syl, u, h, queues, blocks, "learn", false); used += h; }
     } else {
       let used = 0;
-      for (const syl of activeSyls(plan)) {
+      for (const syl of sylList) {
         let sh = r2(avail * (sf[syl.id] ?? 0)); sh = Math.min(sh, avail - used); if (sh < MIN_LEARN) continue;
-        const subs = rotationSubjects(plan, syl, d); if (!subs.length) { used += sh; continue; }
+        const subs = rotationSubjects(plan, syl, d, focus); if (!subs.length) { used += sh; continue; }
         const raw = Object.fromEntries(subs.map((u) => [u.id, subFrac(plan, u.id, syl.id, d)])); const tot = Object.values(raw).reduce((a, b) => a + b, 0) || 1;
-        for (const u of subs) { if (u.active === false) continue; const h = r2(sh * (raw[u.id] / tot)); if (h < MIN_LEARN) continue; assignHours(syl, u, h, queues, blocks); }
+        for (const u of subs) { if (u.active === false) continue; const h = r2(sh * (raw[u.id] / tot)); if (h < MIN_LEARN) continue; emitSubject(plan, syl, u, h, queues, blocks, "learn", !!focus); }
         used += sh;
       }
     }
@@ -257,11 +342,16 @@ export function computeSchedule(plan: Plan, from: Date, days: number, opts: Sche
 function fpActive(fp: FixedPeriod, d: Date) {
   if (!(fp.weekdays ?? [...DAYS]).includes(dayName(d))) return false; const r = fp.date_ranges ?? []; if (!r.length) return true; const s = ds(d); return r.some((x) => x.start <= s && s <= x.end);
 }
+/** Fixed commitments that apply on a date: the weekly ones plus any one-off "busy" periods from a day override. */
+export function activeFixed(plan: Plan, d: Date): FixedPeriod[] {
+  const extra: FixedPeriod[] = (dayOverride(plan, d)?.busy ?? []).map((b) => ({ name: b.name, start: b.start, end: b.end, type: "one-off" }));
+  return [...plan.day_config.fixed_periods.filter((fp) => fpActive(fp, d)), ...extra];
+}
 /** Free study slots [start,end) in minutes after removing sleep and fixed periods (and, for today, everything before `fromMin`). */
 export function freeSlots(plan: Plan, d: Date, fromMin = 0): [number, number][] {
   const cfg = plan.day_config; const wake = hmToMin(cfg.sleep_end, 420); let bed = hmToMin(cfg.sleep_start, 1380); if (bed <= wake) bed += 1440;
   const blocked: [number, number][] = []; if (wake > 0) blocked.push([0, wake]); if (bed < 1440) blocked.push([bed, 1440]); if (fromMin > 0) blocked.push([0, fromMin]);
-  for (const fp of cfg.fixed_periods) { if (!fpActive(fp, d)) continue; const a = hmToMin(fp.start), b = hmToMin(fp.end); if (b > a) blocked.push([a, b]); }
+  for (const fp of activeFixed(plan, d)) { const a = hmToMin(fp.start), b = hmToMin(fp.end); if (b > a) blocked.push([a, b]); }
   blocked.sort((a, b) => a[0] - b[0]); const merged: [number, number][] = [];
   for (const [a, b] of blocked) { const l = merged[merged.length - 1]; if (l && a <= l[1]) l[1] = Math.max(l[1], b); else merged.push([a, b]); }
   const free: [number, number][] = []; let prev = 0; for (const [a, b] of merged) { if (a > prev) free.push([prev, a]); prev = Math.max(prev, b); } if (prev < 1440) free.push([prev, 1440]);
@@ -271,11 +361,11 @@ export function freeSlots(plan: Plan, d: Date, fromMin = 0): [number, number][] 
 /** Places a day's blocks into its free slots (learning first, practice after; scaled down if the day is too full). */
 export function buildTimedDay(plan: Plan, d: Date, blocks: PlanBlock[], nowMin = 0): TimedBlock[] {
   const res: TimedBlock[] = []; const s = ds(d); const cfg = plan.day_config;
-  for (const fp of cfg.fixed_periods) if (fpActive(fp, d)) { const a = hmToMin(fp.start), b = hmToMin(fp.end); if (b > a) res.push({ kind: "fixed", name: fp.name, start_min: a, end_min: b, key: `${s}:fixed:${fp.name}:${a}` }); }
+  for (const fp of activeFixed(plan, d)) { const a = hmToMin(fp.start), b = hmToMin(fp.end); if (b > a) res.push({ kind: "fixed", name: fp.name, start_min: a, end_min: b, key: `${s}:fixed:${fp.name}:${a}` }); }
   const wake = hmToMin(cfg.sleep_end, 420), bed = hmToMin(cfg.sleep_start, 1380);
   if (wake > 0) res.push({ kind: "sleep", name: "Sleep", start_min: 0, end_min: wake, key: `${s}:sleep:0` }); if (bed < 1440 && bed > wake) res.push({ kind: "sleep", name: "Sleep", start_min: bed, end_min: 1440, key: `${s}:sleep:1` });
   const from = nowMin > 0 ? Math.ceil(nowMin / 5) * 5 : 0; const slots = freeSlots(plan, d, from); const totalFree = slots.reduce((a, [x, y]) => a + (y - x), 0) / 60;
-  const learnFirst = d.getDay() !== 0 && !plan.holidays.includes(s); const ordered = learnFirst ? [...blocks.filter((b) => b.type === "learn"), ...blocks.filter((b) => b.type !== "learn")] : blocks;
+  const learnFirst = !isPracticeDay(plan, d); const ordered = learnFirst ? [...blocks.filter((b) => b.type === "learn"), ...blocks.filter((b) => b.type !== "learn")] : blocks;
   const sched = ordered.reduce((a, b) => a + b.hours, 0); const scale = Math.min(1, totalFree / Math.max(sched, 0.001));
   let si = 0, pos = slots[0]?.[0] ?? 0, end = slots[0]?.[1] ?? 0; let n = 0;
   for (const b of ordered) {

@@ -11,7 +11,7 @@ import { allChapters, newId, type Plan } from "@/lib/timeplan";
 const todayStr = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
 
 export function PlanTargeting({ tp }: { tp: ReturnType<typeof useTimePlan> }) {
-  const { topics: allTopics } = useTopicStats(); const [weakFirst, setWeakFirst] = usePref("plan-weak-first", true); const today = new Date();
+  const { cardTopics: allTopics } = useTopicStats(); const [weakFirst, setWeakFirst] = usePref("plan-weak-first", true); const today = new Date();
   const { ranked, untested } = useMemo(() => rankChapters(tp.effective, today), [tp.effective]); // eslint-disable-line react-hooks/exhaustive-deps
   const topics = useMemo(() => allTopics.filter((t) => t.reviewed > 0).slice(0, 6), [allTopics]);
   return (

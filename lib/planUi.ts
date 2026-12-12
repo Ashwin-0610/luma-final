@@ -6,7 +6,7 @@ export const kindOfBlock = (b: PlanBlock): BlockKind => (b.type === "learn" ? "l
 /** The labels a plan block is timed/logged under. Time is credited back to the plan item only for segments carrying exactly these labels. */
 export function blockLabels(b: PlanBlock) {
   const learn = b.type === "learn";
-  return { subject: clip(b.subject_name, 40), topic: learn ? clip(b.chapter_name, 80) : null, activity: learn ? "Theory" : b.type === "revision" ? "Revision" : "Exercises" };
+  return { subject: clip(b.subject_name, 40), topic: learn ? clip(b.chapter_name, 80) : null, activity: b.activity ? clip(b.activity, 40) : learn ? "Theory" : b.type === "revision" ? "Revision" : "Exercises" };
 }
 export const hoursLabel = (h: number) => { const m = Math.round(h * 60); return m >= 60 ? `${Math.floor(m / 60)}h${m % 60 ? ` ${m % 60}m` : ""}` : `${m}m`; };
 export const clock = (min: number) => `${String(Math.floor(min / 60) % 24).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
