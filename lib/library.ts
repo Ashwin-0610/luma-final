@@ -37,7 +37,14 @@ export const topicStats = () => rpc<TopicRow[]>("flash_topic_stats");
 type CardRow = { id: string; deck_id: string; card_id: string; q: string; a: string; topic: string; chapter: string; image_q: string | null; image_a: string | null; interval: number; reps: number; ease: number | string; last_review: string | null };
 const toCard = (r: CardRow): StoredCard => ({ uid: r.id, deck: r.deck_id, id: r.card_id, q: r.q, a: r.a, topic: r.topic, chapter: r.chapter, image_q: r.image_q, image_a: r.image_a, interval: r.interval, reps: r.reps, ease: Number(r.ease), last_review: r.last_review });
 /** Cards to review now (everything due + some new), optionally limited to one deck and/or topic. */
-export async function reviewCards(deck: string | null, topic: string | null): Promise<StoredCard[]> { return (await rpc<CardRow[]>("review_cards", { p_deck: deck, p_topic: topic })).map(toCard); }
+export async function reviewCards(deck: string | null, topic: string | null, chapter: string | null = null): Promise<StoredCard[]> { return (await rpc<CardRow[]>("review_cards", { p_deck: deck, p_topic: topic, p_chapter: chapter })).map(toCard); }
+export const MASTER_MAX = 5000;
+/** Every card in a deck and/or chapter (not just the due ones), for Master topics. Refuses to load more than MASTER_MAX so a huge library can't freeze the page. */
+export async function scopeCards(deck: string | null, chapter: string | null): Promise<StoredCard[]> {
+  const rows = await readAll<CardRow>((a, b) => { let q = getSupabase().from("cards").select("id,deck_id,card_id,q,a,topic,chapter,image_q,image_a,interval,reps,ease,last_review"); if (deck) q = q.eq("deck_id", deck); if (chapter) q = q.eq("chapter", chapter); return q.order("deck_id").order("card_id").range(a, b); }, MASTER_MAX + PAGE);
+  if (rows.length > MASTER_MAX) throw new Error(`That is more than ${MASTER_MAX.toLocaleString()} cards. Choose a deck or a chapter first.`);
+  return rows.map(toCard);
+}
 export async function deckCards(deck: string): Promise<Card[]> {
   const rows = await readAll<CardRow>((a, b) => getSupabase().from("cards").select("id,deck_id,card_id,q,a,topic,chapter,image_q,image_a,interval,reps,ease,last_review").eq("deck_id", deck).order("card_id").range(a, b));
   return rows.map(toCard).map(({ uid: _u, deck: _d, ...c }) => c);

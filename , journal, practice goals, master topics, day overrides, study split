@@ -1,0 +1,151 @@
+warning: in the working copy of '.env.example', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of '.gitignore', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'README.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'app/(app)/dashboard/page.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'app/(app)/exams/page.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'app/(app)/flashcards/page.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'app/(app)/friends/page.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'app/(app)/groups/[id]/page.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'app/(app)/groups/page.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'app/(app)/layout.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'app/(app)/leaderboard/page.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'app/(app)/messages/page.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'app/(app)/notes/page.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'app/(app)/notifications/page.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'app/(app)/planner/page.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'app/(app)/profile/page.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'app/(app)/recap/page.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'app/(app)/rooms/[id]/page.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'app/(app)/rooms/page.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'app/(app)/settings/page.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'app/(app)/stats/page.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'app/(app)/study/page.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'app/(app)/tests/page.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'app/(app)/timeline/page.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'app/(app)/u/[id]/page.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'app/api/ice-servers/route.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'app/api/meet/route.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'app/auth/callback/route.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'app/globals.css', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'app/icon.svg', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'app/join/[kind]/[code]/page.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'app/layout.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'app/login/page.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'app/manifest.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'app/mini/page.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'app/page.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'app/privacy/page.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'app/reset-password/page.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'app/terms/page.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'components/ActivityFields.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'components/BadgeCollection.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'components/BadgeMark.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'components/Celebration.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'components/ChatPanel.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'components/CopyLink.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'components/EncryptionGate.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'components/Exams.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'components/GoalWatcher.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'components/Markdown.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'components/MeetCard.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'components/MilestoneFeed.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'components/MiniTimer.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'components/MiniWindow.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'components/NotificationWatcher.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'components/Panda.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'components/PresenceCheck.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'components/RoomAchievements.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'components/SegmentForm.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'components/SegmentItem.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'components/ShareMilestone.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'components/TeX.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'components/ThemePicker.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'components/TimerCard.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'components/VoiceChat.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'components/VoicePanel.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'components/planner/PlanSetup.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'components/planner/PlanTargeting.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'components/planner/PlanToday.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'components/planner/PlanWeek.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'components/ui.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'eslint.config.mjs', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'lib/crypto.test.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'lib/crypto.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'lib/download.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'lib/e2ee.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'lib/examLink.test.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'lib/examLink.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'lib/hooks.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'lib/library.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'lib/libraryHooks.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'lib/markdown.test.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'lib/markdown.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'lib/ndjson.test.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'lib/ndjson.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'lib/plan.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'lib/planUi.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'lib/prefs.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'lib/roomCrypto.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'lib/srs.test.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'lib/srs.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'lib/supabase/client.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'lib/supabase/middleware.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'lib/supabase/server.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'lib/targeting.test.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'lib/targeting.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'lib/testing.test.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'lib/testing.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'lib/theme.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'lib/time.test.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'lib/time.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'lib/timeplan.test.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'lib/timeplan.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'lib/timer.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'lib/types.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'lib/ui.test.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'lib/v5.test.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'lib/voice.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'next.config.mjs', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'package-lock.json', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'package.json', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'postcss.config.mjs', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'proxy.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'supabase/migrations/0001_schema.sql', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'supabase/migrations/0002_functions.sql', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'supabase/migrations/0003_grants.sql', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'supabase/migrations/0004_social.sql', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'supabase/migrations/0005_messaging.sql', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'supabase/migrations/0006_e2ee.sql', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'supabase/migrations/0007_timer_modes.sql', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'supabase/migrations/0008_friend_requests.sql', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'supabase/migrations/0009_achievements_badges.sql', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'supabase/migrations/0010_exams_sharing.sql', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'supabase/migrations/0011_exam_hardening.sql', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'supabase/migrations/0012_planner.sql', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'supabase/migrations/0013_library.sql', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'supabase/setup.sql', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'supabase/tests/db_test.sql', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'supabase/tests/db_test_edge.sql', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'supabase/tests/run.sh', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'supabase/tests/stub.sql', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'tailwind.config.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'tsconfig.json', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vitest.config.ts', LF will be replaced by CRLF the next time Git touches it
+ README.md                            |  14 [32m+++[m
+ app/(app)/flashcards/page.tsx        |  57 [32m+++++++[m[31m--[m
+ app/(app)/layout.tsx                 |   4 [32m+[m[31m-[m
+ app/(app)/planner/page.tsx           |   9 [32m+[m[31m-[m
+ components/Exams.tsx                 |   8 [32m+[m[31m-[m
+ components/planner/PlanSetup.tsx     |   5 [32m+[m[31m-[m
+ components/planner/PlanTargeting.tsx |   2 [32m+[m[31m-[m
+ components/planner/PlanToday.tsx     |  12 [32m+[m[31m-[m
+ components/planner/PlanWeek.tsx      |  29 [32m+++[m[31m--[m
+ lib/library.ts                       |   9 [32m+[m[31m-[m
+ lib/libraryHooks.ts                  |  11 [32m+[m[31m-[m
+ lib/plan.tsx                         |   2 [32m+[m[31m-[m
+ lib/planUi.ts                        |   2 [32m+[m[31m-[m
+ lib/timeplan.test.ts                 | 104 [32m+++++++++++++++[m[31m-[m
+ lib/timeplan.ts                      | 194 [32m++++++++++++++++++++++++++[m[31m---[m
+ supabase/setup.sql                   | 235 [32m+++++++++++++++++++++++++++++++++++[m
+ supabase/tests/run.sh                |   2 [32m+[m[31m-[m
+ 17 files changed, 638 insertions(+), 61 deletions(-)

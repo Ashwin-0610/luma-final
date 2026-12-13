@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { Badge, Button, Card, Empty, ErrorNote, Field, Loading, Modal, Tabs, cn } from "@/components/ui";
+import { DayAdjust, overrideSummary } from "@/components/planner/DayAdjust";
 import { errMsg, rpc, useToast } from "@/lib/hooks";
 import { useTopicStats } from "@/lib/libraryHooks";
 import { useTimePlan } from "@/lib/plan";
@@ -9,7 +10,7 @@ import { blockLabels, clock, hoursLabel, kindOfBlock, subjectColor } from "@/lib
 import { usePref } from "@/lib/prefs";
 import { chapterWeakness } from "@/lib/targeting";
 import { useActiveSession } from "@/lib/timer";
-import { buildTimedDay, computeSchedule, ds, trackedHours, type TimedBlock } from "@/lib/timeplan";
+import { buildTimedDay, computeSchedule, ds, explainDay, trackedHours, type TimedBlock } from "@/lib/timeplan";
 import { localDateStr, localTimeStr, localToIso } from "@/lib/time";
 
 type Mode = "stopwatch" | "countdown" | "pomodoro";
@@ -20,7 +21,7 @@ export function usePlanToday() {
   const view = useMemo(() => {
     const plan = tp.effective; const weakness = weakFirst ? chapterWeakness(plan, topics, now) : undefined; const logged = trackedHours(tp.tracked, day);
     const blocks = computeSchedule(plan, now, 1, { loggedTodayHours: logged, weakness })[day] ?? []; const timed = buildTimedDay(plan, now, blocks, nowMin);
-    return { logged, blocks, timed, hasPlan: plan.syllabuses.some((s) => s.subjects.length > 0) };
+    const why = explainDay(plan, now, blocks, { weakness }); return { logged, blocks, timed, why, hasPlan: plan.syllabuses.some((s) => s.subjects.length > 0) };
   }, [tp.effective, tp.tracked, topics, weakFirst, day, nowMin]); // eslint-disable-line react-hooks/exhaustive-deps
   return { ...tp, ...view, now, day, nowMin };
 }
@@ -80,20 +81,23 @@ function Row({ tb, nowMin, onStart, onLog }: { tb: TimedBlock; nowMin: number; o
 }
 
 export function PlanTodayCard({ compact = false }: { compact?: boolean }) {
-  const p = usePlanToday(); const [start, setStart] = useState<TimedBlock | null>(null); const [log, setLog] = useState<TimedBlock | null>(null);
+  const p = usePlanToday(); const [adjust, setAdjust] = useState(false); const [start, setStart] = useState<TimedBlock | null>(null); const [log, setLog] = useState<TimedBlock | null>(null);
   if (p.loading) return <Card title="Today's plan"><Loading /></Card>;
   const study = p.timed.filter((x) => x.kind === "study"); const shown = compact ? study.slice(0, 3) : p.timed;
-  const action = <Link href="/planner" className="text-xs font-medium text-accent">{compact ? "Open planner" : "Edit plan"}</Link>;
+  const action = <span className="flex items-center gap-3">{!compact && <button className="text-xs font-medium text-accent" onClick={() => setAdjust(true)}>Adjust today</button>}<Link href="/planner" className="text-xs font-medium text-accent">{compact ? "Open planner" : "Edit plan"}</Link></span>; const changed = overrideSummary(p.plan.day_overrides?.[p.day]);
   return (
     <Card title="Today's plan" action={action}>
+      {changed && !compact && <p className="mb-2 rounded-md bg-accent/10 px-3 py-1.5 text-xs text-accent">Today is changed: {changed}</p>}
       {p.error ? <ErrorNote message={p.error} />
         : !p.hasPlan ? <Empty title="No plan yet" action={<Link href="/planner?tab=setup" className="btn bg-accent text-accent-ink hover:opacity-90">Set up my plan</Link>}>Add your subjects and chapters (or import your StudyCard timeplan.json) and the planner will schedule your days for you.</Empty>
         : study.length === 0 ? <p className="text-sm text-mute">{p.logged > 0 ? `Nothing left to schedule today. You have already studied ${hoursLabel(p.logged)} for your plan.` : "Nothing is planned for the rest of today (no free slot left, or a rest day)."}</p>
         : <>
+          {!compact && p.why.length > 0 && <details className="mb-2 text-xs text-mute"><summary className="cursor-pointer font-medium text-accent">Why is today like this?</summary><ul className="mt-1 list-disc space-y-0.5 pl-5">{p.why.map((w) => <li key={w}>{w}</li>)}</ul></details>}
           <p className="mb-2 text-xs text-mute">{study.length} block{study.length === 1 ? "" : "s"} left · {hoursLabel(study.reduce((a, x) => a + (x.end_min - x.start_min) / 60, 0))}{p.logged > 0 && ` · ${hoursLabel(p.logged)} done today`}</p>
           <ul className="divide-y divide-line">{shown.filter((x) => !compact || x.kind === "study").map((x) => <Row key={x.key} tb={x} nowMin={p.nowMin} onStart={() => setStart(x)} onLog={() => setLog(x)} />)}</ul>
           {compact && study.length > 3 && <p className="mt-2 text-xs text-mute">+{study.length - 3} more in the planner</p>}
         </>}
+      {adjust && <DayAdjust tp={p} date={p.day} onClose={() => setAdjust(false)} />}
       {start && <StartModal tb={start} onClose={() => setStart(null)} />}{log && <LogModal tb={log} onClose={() => setLog(null)} />}
     </Card>
   );

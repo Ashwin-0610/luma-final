@@ -58,5 +58,5 @@ export function useTimePlan() {
   }, []);
   /** For scheduling and display only. Save and export from `plan`, never from this. */
   const { plan: effective, unmatched: unmatchedExams } = useMemo(() => linkExams(applyTracked(state.plan, state.tracked), exams), [state.plan, state.tracked, exams]);
-  return { ...state, effective, unmatchedExams, save, reload: load };
+  return { ...state, effective, unmatchedExams, exams, save, reload: load };
 }

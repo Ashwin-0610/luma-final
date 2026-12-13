@@ -4,7 +4,7 @@ import { Badge, Button, Card, ErrorNote, Field } from "@/components/ui";
 import { downloadText } from "@/lib/download";
 import { errMsg, useToast } from "@/lib/hooks";
 import type { useTimePlan } from "@/lib/plan";
-import { DAYS, chLearn, chSpent, exportPlan, hasSt, newId, normalizePlan, parseDs, type Chapter, type Plan, type Subject, type Syllabus } from "@/lib/timeplan";
+import { DAYS, EXAM_FOCUS_DAYS, chLearn, chSpent, exportPlan, hasSt, newId, normalizePlan, parseDs, type Chapter, type Plan, type Subject, type Syllabus } from "@/lib/timeplan";
 
 type TP = ReturnType<typeof useTimePlan>;
 const num = (v: string, min: number, max: number, d = 0) => { const n = Number(v); return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : d; };
@@ -37,6 +37,9 @@ export function PlanSetup({ tp }: { tp: TP }) {
         <p className="mb-3 text-sm text-mute">How many hours you can study each weekday. The planner fits your syllabus into these hours, and Sundays are used for practice and revision.</p>
         <div className="grid grid-cols-4 gap-2 sm:grid-cols-7">{DAYS.map((d) => <Field key={d} label={d.slice(0, 3).toUpperCase()}><input className="field num" type="number" min={0} max={16} step={0.5} value={draft.daily_hours[d] ?? 0} onChange={(e) => mut((p) => { p.daily_hours[d] = num(e.target.value, 0, 16); })} /></Field>)}</div>
         <div className="mt-4 grid grid-cols-2 gap-3 sm:max-w-sm"><Field label="Wake up"><input className="field" type="time" value={draft.day_config.sleep_end} onChange={(e) => mut((p) => { p.day_config.sleep_end = e.target.value || "07:00"; })} /></Field><Field label="Bedtime"><input className="field" type="time" value={draft.day_config.sleep_start} onChange={(e) => mut((p) => { p.day_config.sleep_start = e.target.value || "23:00"; })} /></Field></div>
+        <label className="mt-5 flex items-start gap-3 text-sm"><input type="checkbox" className="mt-1" checked={draft.exam_focus.enabled} onChange={(e) => mut((p) => { p.exam_focus.enabled = e.target.checked; })} />
+          <span><b>Give extra time to subjects with an exam coming up.</b> <span className="text-mute">The closer the exam, the bigger that subject's share of each day, up to 2.5 times. Add exam dates to your subjects below.</span></span></label>
+        {draft.exam_focus.enabled && <div className="mt-2 max-w-48 pl-7"><Field label="Start this many days before"><select className="field" value={draft.exam_focus.days} onChange={(e) => mut((p) => { p.exam_focus.days = Number(e.target.value); })}>{[...new Set([...EXAM_FOCUS_DAYS, draft.exam_focus.days])].sort((a, b) => a - b).map((n) => <option key={n} value={n}>{n} days</option>)}</select></Field></div>}
         <h3 className="mb-2 mt-5 text-xs font-semibold uppercase tracking-wide text-mute">Fixed commitments (school, coaching, meals…)</h3>
         <ul className="space-y-2">{draft.day_config.fixed_periods.map((fp, i) => (
           <li key={i} className="flex flex-wrap items-end gap-2 rounded-md bg-sunk p-2">

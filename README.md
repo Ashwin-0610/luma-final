@@ -71,6 +71,20 @@ Sidebar → *Mini window*: timer controls, today's total and **voice controls** 
 - **Notifications** (`/notifications`, bell badge, realtime toasts): room achievements, badges, shared exams/milestones, reactions, weekly recap, exam reminders (7 days, 24 hours, 3 hours). Reminders are generated when the app is open — there is no push while it is closed.
 - **Planner link:** exams are matched to planner subjects by name and count toward the Planner’s on-track check. They do not change the order of the schedule.
 
+## Added in this version: Targets, Master topics, day overrides, study mix
+
+Apply `supabase/migrations/0014_study_tools.sql` and `0015_journal_and_goals.sql` (and `0013_library.sql` first if it is not applied yet), in that order. `supabase/setup.sql` already contains both.
+
+- **Targets** (free for everyone, `/targets`): per exam, log marks from any test (school test, mock, past paper, quiz, homework), sort them by topic, pick a target grade, and see a forecast grade with a likely range, what to work on first, and the trend. Exam cards show the forecast and link here. Method: Wilson lower bound, 45-day recency half-life, shrinkage toward the overall average. Tests and the PYQ maker stay premium.
+- **Master topics** (Flashcards, Review tab): goes through your new cards one topic at a time and repeats a topic until a whole round is clean. The pass mark is an internal constant (`lib/mastery.ts`) and is never shown. Cards you have already reviewed are skipped. Flashcards can also be filtered by chapter.
+- **Day overrides**: the Adjust button on each planner day sets different hours, a day off, focus subjects, practice or learn mode, extra busy times and a note, for one date only.
+- **Study mix** (Planner, Split tab): divide each subject's time between activities (for example 25% flashcards, 50% past papers, 25% mocks) and rotate subjects through the week. `day_overrides` and `study_mix` are extra keys in the plan JSON; StudyCard's own planner ignores them.
+- **Exam focus** (Planner → Setup, on by default): as a subject's exam gets close, it takes a bigger share of each day, up to 2.5 times, starting 21 days ahead (adjustable). Uses the exam dates on subjects, including the ones linked from the Exams area. Stored as `exam_focus` in the plan JSON.
+- **Why is today like this?** on Today and a "Why?" button on each day of the week view, in plain language. The Week view also shows, per subject, when you will finish at your current pace and how that compares with the exam.
+- **Journal** (`/journal`, Progress group): private, date-tagged entries with an optional title and mood, search and a date range. It is separate from the planner and nothing in the plan reads it.
+- **Two-sided forecast** (Planner → Week → Forecast): *Finishing the syllabus* (when each subject will be done) and *Grades and practice* (forecast grade from logged results, plus full mocks, past papers and flashcard level against goals you set on the exam's Targets page, with a pace projection). Flashcard level links to an exam by topic name.
+- The old planner "Targets" tab is now called "Weak spots".
+
 ## Deploy (about 15 minutes)
 
 ### 1. Supabase (you must do this)

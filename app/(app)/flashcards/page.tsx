@@ -5,10 +5,11 @@ import { useCelebrate } from "@/components/Celebration";
 import { Badge, Bar, Button, Card, Empty, ErrorNote, Field, Loading, PageHeader, Tabs } from "@/components/ui";
 import { downloadText } from "@/lib/download";
 import { errMsg, useToast } from "@/lib/hooks";
-import { addCard, createDeck, deckCards, importDeck, removeDeck, reviewCards, saveReview, type DeckSummary, type StoredCard } from "@/lib/library";
+import { addCard, createDeck, deckCards, importDeck, removeDeck, reviewCards, saveReview, scopeCards, type DeckSummary, type StoredCard } from "@/lib/library";
 import { useDecks, useTopicStats } from "@/lib/libraryHooks";
 import { parseDeckText, serializeDeck } from "@/lib/ndjson";
 import { PremiumGate, useTimePlan } from "@/lib/plan";
+import { answerMaster, currentCard, roundPct, startMaster, topicLabel, type MasterState } from "@/lib/mastery";
 import { buildQueue, isNew, review } from "@/lib/srs";
 import { topicWeaknessMap } from "@/lib/targeting";
 
@@ -60,16 +61,17 @@ function Decks({ decks }: { decks: DeckSummary[] }) {
 
 // ───────────── review ─────────────
 function Review({ decks, goDecks }: { decks: DeckSummary[]; goDecks: () => void }) {
-  const tp = useTimePlan(); const toast = useToast(); const { celebrate } = useCelebrate(); const { topics: stats, cardTopics } = useTopicStats();
-  const [deckId, setDeckId] = useState("all"); const [topic, setTopic] = useState(""); const [newLimit, setNewLimit] = useState(20); const [starting, setStarting] = useState(false);
+  const tp = useTimePlan(); const toast = useToast(); const { celebrate } = useCelebrate(); const { topics: stats, cardTopics, cardChapters } = useTopicStats();
+  const [deckId, setDeckId] = useState("all"); const [topic, setTopic] = useState(""); const [chapter, setChapter] = useState(""); const [master, setMaster] = useState(false); const [ms, setMs] = useState<MasterState<StoredCard> | null>(null); const [newLimit, setNewLimit] = useState(20); const [starting, setStarting] = useState(false);
   const [queue, setQueue] = useState<StoredCard[] | null>(null); const [pos, setPos] = useState(0); const [shown, setShown] = useState(false); const [stats2, setStats] = useState({ ok: 0, miss: 0, missed: new Set<string>() });
-  const topicNames = useMemo(() => cardTopics.map((t) => t.topic).sort(), [cardTopics]);
+  const topicNames = useMemo(() => cardTopics.map((t) => t.topic).sort(), [cardTopics]); const chapterNames = useMemo(() => cardChapters.map((t) => t.topic).sort(), [cardChapters]);
   const scope = decks.filter((d) => deckId === "all" || d.id === deckId); const due = scope.reduce((a, d) => a + d.due, 0), fresh = scope.reduce((a, d) => a + d.fresh, 0);
 
   async function begin() {
     setStarting(true);
     try {
-      const cards = await reviewCards(deckId === "all" ? null : deckId, topic || null); const weak = topicWeaknessMap(tp.effective, stats, new Date());
+      if (master) { const all = (await scopeCards(deckId === "all" ? null : deckId, chapter || null)).filter(isNew); if (!all.length) { toast("There are no new cards for that choice", "err"); return; } seen.current = new Set(); setMs(startMaster(all)); return; }
+      const cards = await reviewCards(deckId === "all" ? null : deckId, topic || null, chapter || null); const weak = topicWeaknessMap(tp.effective, stats, new Date());
       const q = buildQueue(cards, new Date(), { newLimit, topicWeakness: weak }) as StoredCard[];
       setQueue(q); setPos(0); setShown(false); setStats({ ok: 0, miss: 0, missed: new Set() });
     } catch (e) { toast(errMsg(e), "err"); } finally { setStarting(false); }
@@ -86,20 +88,55 @@ function Review({ decks, goDecks }: { decks: DeckSummary[]; goDecks: () => void 
       if (!shown && (e.key === " " || e.key === "Enter")) { e.preventDefault(); setShown(true); } else if (shown && (e.key === "1" || e.key === "ArrowRight")) answer(true); else if (shown && (e.key === "2" || e.key === "ArrowLeft")) answer(false); };
     window.addEventListener("keydown", h); return () => window.removeEventListener("keydown", h);
   }, [queue, card, shown, answer]);
+  const seen = useRef<Set<string>>(new Set());
+  const mcard = ms ? currentCard(ms) : null;
+  const answerM = useCallback((correct: boolean) => {
+    if (!ms || !mcard) return; const now = new Date();
+    // Master topics only uses new cards. A card is scheduled once, on its first answer; repeat rounds just count toward the topic.
+    if (!seen.current.has(mcard.uid)) { seen.current.add(mcard.uid); saveReview({ ...mcard, ...review(mcard, correct, now) } as StoredCard).catch((e) => toast(`Could not save that answer: ${errMsg(e)}`, "err")); }
+    setShown(false); setMs(answerMaster(ms, correct));
+  }, [ms, mcard, toast]);
+  useEffect(() => {
+    if (!ms || !mcard) return;
+    const h = (e: KeyboardEvent) => { if ((e.target as HTMLElement)?.tagName === "INPUT") return;
+      if (!shown && (e.key === " " || e.key === "Enter")) { e.preventDefault(); setShown(true); } else if (shown && (e.key === "1" || e.key === "ArrowRight")) answerM(true); else if (shown && (e.key === "2" || e.key === "ArrowLeft")) answerM(false); };
+    window.addEventListener("keydown", h); return () => window.removeEventListener("keydown", h);
+  }, [ms, mcard, shown, answerM]);
+  const masterDone = !!ms && ms.done;
+  useEffect(() => { if (masterDone) { celebrate("session"); window.dispatchEvent(new Event("library-changed")); } }, [masterDone]); // eslint-disable-line react-hooks/exhaustive-deps
   const finished = !!queue && !card && queue.length > 0;
   useEffect(() => { if (finished) { celebrate("session"); window.dispatchEvent(new Event("library-changed")); } }, [finished]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!decks.length) return <Empty title="No decks yet" action={<Button onClick={goDecks}>Add a deck</Button>}>Add your .ndjson or .json flashcards to begin.</Empty>;
+  if (ms) {
+    if (ms.done) return (
+      <Card title="Every topic mastered"><p className="text-lg font-semibold">{ms.mastered.length} topic{ms.mastered.length === 1 ? "" : "s"} done.</p><p className="mt-1 text-sm text-mute">{ms.mastered.map(topicLabel).join(" · ")}</p>
+        <div className="mt-4 flex gap-2"><Button onClick={() => setMs(null)}>Done</Button><Button variant="secondary" onClick={begin}>Go again</Button></div></Card>);
+    const c = mcard!; const qi = imgOk(c.image_q), ai = imgOk(c.image_a);
+    return (
+      <div className="space-y-3">
+        <div className="flex items-center gap-3 text-xs text-mute"><span>Topic <span className="num">{ms.ti + 1}</span> of <span className="num">{ms.topics.length}</span> · <b className="text-ink">{topicLabel(ms.topics[ms.ti])}</b></span><div className="flex-1"><Bar value={ms.i} max={ms.list.length} /></div><span className="num">{ms.i + 1}/{ms.list.length}</span><button className="hover:text-ink" onClick={() => setMs(null)}>End</button></div>
+        {ms.rounds > 1 && ms.n === 0 && ms.i === 0 && <p className="rounded-md bg-warn/10 px-3 py-2 text-sm text-warn">Last round: {ms.lastPct}% right. Let's go through this topic once more.</p>}
+        <Card><div className="min-h-[9rem]"><div className="mb-2 flex gap-2">{c.chapter && <Badge>{c.chapter}</Badge>}{isNew(c) && <Badge tone="accent">new</Badge>}{ms.n > 0 && <span className="text-xs text-mute">This round: {ms.ok} right, {ms.n - ms.ok} missed</span>}</div>
+          <div className="text-lg leading-relaxed"><RichText text={c.q} />{qi && <img src={qi} alt="" className="mt-3 max-h-64 rounded" />}</div>
+          {shown && <div className="mt-4 border-t border-line pt-4 text-lg leading-relaxed"><RichText text={c.a} />{ai && <img src={ai} alt="" className="mt-3 max-h-64 rounded" />}</div>}</div></Card>
+        {!shown ? <Button className="w-full py-3" onClick={() => setShown(true)}>Show answer <span className="ml-2 text-xs opacity-70">space</span></Button>
+          : <div className="grid grid-cols-2 gap-3"><Button variant="secondary" className="py-3" onClick={() => answerM(false)}>Missed <span className="text-xs opacity-60">2 / ←</span></Button><Button className="py-3" onClick={() => answerM(true)}>Got it <span className="text-xs opacity-70">1 / →</span></Button></div>}
+        <p className="text-center text-xs text-mute">You move to the next topic after a clean round. Otherwise the topic comes round again.</p>
+      </div>);
+  }
   if (!queue || (queue.length === 0)) return (
     <Card title="Start a review">
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid gap-3 sm:grid-cols-2">
         <Field label="Deck"><select className="field" value={deckId} onChange={(e) => { setDeckId(e.target.value); setQueue(null); }}><option value="all">All decks</option>{decks.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</select></Field>
-        <Field label="Topic"><select className="field" value={topic} onChange={(e) => { setTopic(e.target.value); setQueue(null); }}><option value="">Everything</option>{topicNames.map((t) => <option key={t}>{t}</option>)}</select></Field>
-        <Field label="New cards today"><input className="field num" type="number" min={0} max={200} value={newLimit} onChange={(e) => setNewLimit(Math.max(0, Math.min(200, Number(e.target.value) || 0)))} /></Field>
+        <Field label="Chapter"><select className="field" value={chapter} onChange={(e) => { setChapter(e.target.value); setQueue(null); }}><option value="">All chapters</option>{chapterNames.map((t) => <option key={t}>{t}</option>)}</select></Field>
+        <Field label="Topic"><select className="field" value={master ? "" : topic} disabled={master} onChange={(e) => { setTopic(e.target.value); setQueue(null); }}><option value="">{master ? "Every topic, one by one" : "Everything"}</option>{topicNames.map((t) => <option key={t}>{t}</option>)}</select></Field>
+        <Field label="New cards today"><input className="field num" type="number" min={0} max={200} disabled={master} value={newLimit} onChange={(e) => setNewLimit(Math.max(0, Math.min(200, Number(e.target.value) || 0)))} /></Field>
       </div>
-      <p className="mt-3 text-sm text-mute"><b className="text-ink">{due}</b> due · <b className="text-ink">{fresh}</b> new. Overdue and shaky cards come first, and topics your tests show as weak are pulled forward.</p>
+      <label className="mt-4 flex items-start gap-3 text-sm"><input type="checkbox" className="mt-1" checked={master} onChange={(e) => { setMaster(e.target.checked); setQueue(null); }} /><span><b>Master topics.</b> <span className="text-mute">Go through your new cards one topic at a time, and repeat a topic until you can get a whole round right. Cards you have already reviewed are skipped.</span></span></label>
+      <p className="mt-3 text-sm text-mute"><b className="text-ink">{due}</b> due · <b className="text-ink">{fresh}</b> new{master ? ". Only new cards are included." : ". Overdue and shaky cards come first, and topics your tests show as weak are pulled forward."}</p>
       {queue && queue.length === 0 && <p className="mt-2 text-sm text-mute">Nothing to review for that choice right now.</p>}
-      <div className="mt-4"><Button busy={starting} onClick={begin} disabled={due + fresh === 0}>{due + fresh === 0 ? "All caught up" : "Start"}</Button></div>
+      <div className="mt-4"><Button busy={starting} onClick={begin} disabled={!master && due + fresh === 0}>{!master && due + fresh === 0 ? "All caught up" : master ? "Start mastering" : "Start"}</Button></div>
     </Card>);
   if (!card) return (
     <Card title="Session complete"><p className="text-lg font-semibold">{stats2.ok} right · {stats2.miss} missed</p>
