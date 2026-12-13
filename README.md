@@ -73,7 +73,7 @@ Sidebar → *Mini window*: timer controls, today's total and **voice controls** 
 
 ## Added in this version: Targets, Master topics, day overrides, study mix
 
-Apply `supabase/migrations/0014_study_tools.sql` and `0015_journal_and_goals.sql` (and `0013_library.sql` first if it is not applied yet), in that order. `supabase/setup.sql` already contains both.
+Apply `supabase/migrations/0014_study_tools.sql` `0015_journal_and_goals.sql` and `0016_flash_outline.sql` (and `0013_library.sql` first if it is not applied yet), in that order. `supabase/setup.sql` already contains both.
 
 - **Targets** (free for everyone, `/targets`): per exam, log marks from any test (school test, mock, past paper, quiz, homework), sort them by topic, pick a target grade, and see a forecast grade with a likely range, what to work on first, and the trend. Exam cards show the forecast and link here. Method: Wilson lower bound, 45-day recency half-life, shrinkage toward the overall average. Tests and the PYQ maker stay premium.
 - **Master topics** (Flashcards, Review tab): goes through your new cards one topic at a time and repeats a topic until a whole round is clean. The pass mark is an internal constant (`lib/mastery.ts`) and is never shown. Cards you have already reviewed are skipped. Flashcards can also be filtered by chapter.
@@ -83,6 +83,7 @@ Apply `supabase/migrations/0014_study_tools.sql` and `0015_journal_and_goals.sql
 - **Why is today like this?** on Today and a "Why?" button on each day of the week view, in plain language. The Week view also shows, per subject, when you will finish at your current pace and how that compares with the exam.
 - **Journal** (`/journal`, Progress group): private, date-tagged entries with an optional title and mood, search and a date range. It is separate from the planner and nothing in the plan reads it.
 - **Two-sided forecast** (Planner → Week → Forecast): *Finishing the syllabus* (when each subject will be done) and *Grades and practice* (forecast grade from logged results, plus full mocks, past papers and flashcard level against goals you set on the exam's Targets page, with a pace projection). Flashcard level links to an exam by topic name.
+- **Flashcards by chapter**: the Chapter menu lists chapters in your planner's syllabus order (names matched loosely), then the rest A to Z, each with card and due counts. Choosing a chapter narrows the Topic menu to that chapter's topics.
 - The old planner "Targets" tab is now called "Weak spots".
 
 ## Deploy (about 15 minutes)

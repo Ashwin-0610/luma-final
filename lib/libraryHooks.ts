@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { deckSummaries, topicStats, type DeckSummary } from "@/lib/library";
+import { deckSummaries, flashOutline, topicStats, type DeckSummary } from "@/lib/library";
+import { buildOutline, type OutlineChapter } from "@/lib/outline";
 import { targetTopicStats, useTargetData } from "@/lib/targetData";
 import { chapterStatsFromRows, topicStatsFromRows, type TopicStat } from "@/lib/targeting";
 
@@ -12,6 +13,16 @@ function useLibrary<T>(fn: () => Promise<T>, empty: T) {
   return { data, loading, error, reload: load };
 }
 export function useDecks() { const r = useLibrary<DeckSummary[]>(deckSummaries, []); return { decks: r.data, loading: r.loading, error: r.error, reload: r.reload }; }
+/** The deck(s) as chapter → topic with counts, in the order of the student's syllabus when names match. `planOrder` = chapter names in planner order. */
+export function useOutline(deckId: string | null, planOrder: string[]): { outline: OutlineChapter[]; loading: boolean } {
+  const [rows, setRows] = useState<Awaited<ReturnType<typeof flashOutline>>>([]); const [loading, setLoading] = useState(true);
+  useEffect(() => {
+    let on = true; const load = () => flashOutline(deckId).then((r) => { if (on) { setRows(r); setLoading(false); } }).catch(() => on && setLoading(false));
+    load(); window.addEventListener("library-changed", load); return () => { on = false; window.removeEventListener("library-changed", load); };
+  }, [deckId]);
+  const key = planOrder.join("\u0001"); // eslint-disable-next-line react-hooks/exhaustive-deps
+  return { outline: useMemo(() => buildOutline(rows, planOrder), [rows, key]), loading };
+}
 /** Flashcard recall per topic (and per chapter tag), from the server, for the planner's targeting. */
 export function useTopicStats(): { topics: TopicStat[]; cardTopics: TopicStat[]; cardChapters: TopicStat[]; loading: boolean } {
   const r = useLibrary<{ all: TopicStat[]; only: TopicStat[]; chapters: TopicStat[] }>(async () => { const rows = await topicStats(); const only = topicStatsFromRows(rows); const chapters = chapterStatsFromRows(rows); return { all: [...only, ...chapters], only, chapters }; }, { all: [], only: [], chapters: [] });

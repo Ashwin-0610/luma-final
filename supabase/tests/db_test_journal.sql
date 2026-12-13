@@ -43,3 +43,11 @@ select t.as_user(:'H');
 select t.fails($$select public.set_target_practice('$$ || :'px' || $$', '{"mocks":1}')$$, 'Exam not found');
 select t.as_user(:'G');
 select public.delete_exam(:'px');
+
+-- flashcard outline (chapter → topic)
+select t.as_user(:'G');
+select public.import_deck('Outline deck', 'Physics', '{}', '[{"id":"o1","q":"q","a":"a","topic":"Friction","chapter":"Laws of Motion"},{"id":"o2","q":"q","a":"a","topic":"Friction","chapter":"Laws of Motion"},{"id":"o3","q":"q","a":"a","topic":"Impulse","chapter":"Laws of Motion"},{"id":"o4","q":"q","a":"a","topic":"","chapter":"Gravitation"}]');
+select t.assert((select sum(n) from public.flash_outline() where chapter = 'Laws of Motion') = 3 and (select count(*) from public.flash_outline() where chapter = 'Laws of Motion') = 2, 'outline: topics are grouped under their chapter');
+select t.assert((select topic from public.flash_outline() where chapter = 'Gravitation') = '(general)' and (select fresh from public.flash_outline() where chapter = 'Gravitation') = 1, 'outline: untitled topics are (general), new cards counted');
+select t.as_user(:'H');
+select t.assert((select count(*) from public.flash_outline()) = 0, 'outline: another student sees nothing');

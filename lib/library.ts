@@ -1,3 +1,4 @@
+import type { OutlineRow } from "./outline";
 "use client";
 /**
  * The student's study library, all stored on the server (Supabase behind the Vercel app): flashcard decks, question banks, test attempts and the notes vault.
@@ -32,6 +33,7 @@ const chunks = <T,>(a: T[], n: number) => { const r: T[][] = []; for (let i = 0;
 
 // ───────────── flashcards ─────────────
 export const deckSummaries = () => rpc<DeckSummary[]>("deck_summary");
+export const flashOutline = (deck: string | null = null) => rpc<OutlineRow[]>("flash_outline", { p_deck: deck });
 export const topicStats = () => rpc<TopicRow[]>("flash_topic_stats");
 
 type CardRow = { id: string; deck_id: string; card_id: string; q: string; a: string; topic: string; chapter: string; image_q: string | null; image_a: string | null; interval: number; reps: number; ease: number | string; last_review: string | null };
