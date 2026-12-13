@@ -1,5 +1,6 @@
-import type { OutlineRow } from "./outline";
 "use client";
+
+import type { OutlineRow } from "./outline";
 /**
  * The student's study library, all stored on the server (Supabase behind the Vercel app): flashcard decks, question banks, test attempts and the notes vault.
  * Reads are plain RLS-protected selects; every write is a validated RPC (see supabase/migrations/0013_library.sql).
