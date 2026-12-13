@@ -14,14 +14,16 @@ function useLibrary<T>(fn: () => Promise<T>, empty: T) {
 }
 export function useDecks() { const r = useLibrary<DeckSummary[]>(deckSummaries, []); return { decks: r.data, loading: r.loading, error: r.error, reload: r.reload }; }
 /** The deck(s) as chapter → topic with counts, in the order of the student's syllabus when names match. `planOrder` = chapter names in planner order. */
-export function useOutline(deckId: string | null, planOrder: string[]): { outline: OutlineChapter[]; loading: boolean } {
-  const [rows, setRows] = useState<Awaited<ReturnType<typeof flashOutline>>>([]); const [loading, setLoading] = useState(true);
+export function useOutline(deckId: string | null, planOrder: string[]): { outline: OutlineChapter[]; loading: boolean; basic: boolean } {
+  const [rows, setRows] = useState<Awaited<ReturnType<typeof flashOutline>>>([]); const [loading, setLoading] = useState(true); const [basic, setBasic] = useState(false);
   useEffect(() => {
-    let on = true; const load = () => flashOutline(deckId).then((r) => { if (on) { setRows(r); setLoading(false); } }).catch(() => on && setLoading(false));
+    // If the outline query is not available (database update 0016 not applied yet), fall back to the plain chapter list so the menu still works.
+    let on = true; const load = () => flashOutline(deckId).then((r) => { if (on) { setRows(r); setBasic(false); setLoading(false); } })
+      .catch(() => topicStats().then((t) => { if (on) { setRows(t.filter((x) => x.kind === "chapter").map((x) => ({ chapter: x.name, topic: "", n: x.n, fresh: x.n - x.reviewed, due: 0 }))); setBasic(true); setLoading(false); } }).catch(() => on && setLoading(false)));
     load(); window.addEventListener("library-changed", load); return () => { on = false; window.removeEventListener("library-changed", load); };
   }, [deckId]);
   const key = planOrder.join("\u0001"); // eslint-disable-next-line react-hooks/exhaustive-deps
-  return { outline: useMemo(() => buildOutline(rows, planOrder), [rows, key]), loading };
+  return { outline: useMemo(() => buildOutline(rows, planOrder), [rows, key]), loading, basic };
 }
 /** Flashcard recall per topic (and per chapter tag), from the server, for the planner's targeting. */
 export function useTopicStats(): { topics: TopicStat[]; cardTopics: TopicStat[]; cardChapters: TopicStat[]; loading: boolean } {

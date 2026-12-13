@@ -63,11 +63,11 @@ function Decks({ decks }: { decks: DeckSummary[] }) {
 
 // ───────────── review ─────────────
 function Review({ decks, goDecks }: { decks: DeckSummary[]; goDecks: () => void }) {
-  const tp = useTimePlan(); const toast = useToast(); const { celebrate } = useCelebrate(); const { topics: stats } = useTopicStats();
+  const tp = useTimePlan(); const toast = useToast(); const { celebrate } = useCelebrate(); const { topics: stats, cardTopics } = useTopicStats();
   const [deckId, setDeckId] = useState("all"); const [topic, setTopic] = useState(""); const [chapter, setChapter] = useState(""); const [master, setMaster] = useState(false); const [ms, setMs] = useState<MasterState<StoredCard> | null>(null); const [newLimit, setNewLimit] = useState(20); const [starting, setStarting] = useState(false);
   const [queue, setQueue] = useState<StoredCard[] | null>(null); const [pos, setPos] = useState(0); const [shown, setShown] = useState(false); const [stats2, setStats] = useState({ ok: 0, miss: 0, missed: new Set<string>() });
-  const planOrder = useMemo(() => allChapters(tp.effective).map((x) => x.chapter.name), [tp.effective]); const { outline } = useOutline(deckId === "all" ? null : deckId, planOrder);
-  const topicOpts = useMemo(() => topicsFor(outline, chapter), [outline, chapter]);
+  const planOrder = useMemo(() => allChapters(tp.effective).map((x) => x.chapter.name), [tp.effective]); const { outline, basic } = useOutline(deckId === "all" ? null : deckId, planOrder);
+  const topicOpts = useMemo(() => basic ? cardTopics.map((t) => ({ name: t.topic, n: t.n, fresh: 0, due: 0 })).sort((a, b) => a.name.localeCompare(b.name)) : topicsFor(outline, chapter), [basic, cardTopics, outline, chapter]);
   useEffect(() => { if (!outline.length) return; if (chapter && !outline.some((c) => c.name === chapter)) setChapter(""); if (topic && !topicOpts.some((t) => t.name === topic)) setTopic(""); }, [outline, chapter, topic, topicOpts]);
   const scope = decks.filter((d) => deckId === "all" || d.id === deckId); const due = scope.reduce((a, d) => a + d.due, 0), fresh = scope.reduce((a, d) => a + d.fresh, 0);
 
@@ -133,8 +133,8 @@ function Review({ decks, goDecks }: { decks: DeckSummary[]; goDecks: () => void 
     <Card title="Start a review">
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label="Deck"><select className="field" value={deckId} onChange={(e) => { setDeckId(e.target.value); setQueue(null); }}><option value="all">All decks</option>{decks.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</select></Field>
-        <Field label="Chapter"><select className="field" value={chapter} onChange={(e) => { setChapter(e.target.value); setQueue(null); if (topic && !topicsFor(outline, e.target.value).some((t) => t.name === topic)) setTopic(""); }}><option value="">All chapters</option>{outline.filter((c) => c.name).map((c) => <option key={c.name} value={c.name}>{c.name} ({countLabel(c)})</option>)}</select></Field>
-        <Field label="Topic"><select className="field" value={master ? "" : topic} disabled={master} onChange={(e) => { setTopic(e.target.value); setQueue(null); }}><option value="">{master ? "Every topic, one by one" : "Everything"}</option>{topicOpts.map((t) => <option key={t.name} value={t.name}>{t.name} ({countLabel(t)})</option>)}</select></Field>
+        <Field label="Chapter"><select className="field" value={chapter} onChange={(e) => { setChapter(e.target.value); setQueue(null); if (!basic && topic && !topicsFor(outline, e.target.value).some((t) => t.name === topic)) setTopic(""); }}><option value="">All chapters</option>{outline.filter((c) => c.name).map((c) => <option key={c.name} value={c.name}>{c.name} ({basic ? `${c.n} cards` : countLabel(c)})</option>)}</select></Field>
+        <Field label="Topic"><select className="field" value={master ? "" : topic} disabled={master} onChange={(e) => { setTopic(e.target.value); setQueue(null); }}><option value="">{master ? "Every topic, one by one" : "Everything"}</option>{topicOpts.map((t) => <option key={t.name} value={t.name}>{t.name} ({basic ? `${t.n} cards` : countLabel(t)})</option>)}</select></Field>
         <Field label="New cards today"><input className="field num" type="number" min={0} max={200} disabled={master} value={newLimit} onChange={(e) => setNewLimit(Math.max(0, Math.min(200, Number(e.target.value) || 0)))} /></Field>
       </div>
       <label className="mt-4 flex items-start gap-3 text-sm"><input type="checkbox" className="mt-1" checked={master} onChange={(e) => { setMaster(e.target.checked); setQueue(null); }} /><span><b>Master topics.</b> <span className="text-mute">Go through your new cards one topic at a time, and repeat a topic until you can get a whole round right. Cards you have already reviewed are skipped.</span></span></label>
